@@ -1,6 +1,7 @@
 import { keyExists } from "../services/keys.service.js";
 import { getPostById } from "../services/posts.service.js";
 import { getCommentById } from "../services/comments.service.js";
+import { verifyToken } from "../utils/jwt.util.js";
 
 export const authenticateKey = async (req, res, next) => {
     const apiKey = req.headers['x-api-key'];
@@ -23,7 +24,7 @@ export const authenticateKey = async (req, res, next) => {
 }
 
 export const authorizePost = async (req, res, next) => {
-    const user = global.user;
+    const user = req.user;
     const result = await getPostById(req.params.postId);
     if(result.post.userId !== user.userId) {
         next({
@@ -35,7 +36,7 @@ export const authorizePost = async (req, res, next) => {
 }
 
 export const authorizeComment = async (req, res, next) => {
-    const user = global.user;
+    const user = req.user;
     const result = await getCommentById(req.params.commentId);
     
     if(result.comment.userId !== user.userId) {
@@ -48,12 +49,23 @@ export const authorizeComment = async (req, res, next) => {
 }
 
 export const authorizeUser = (req, res, next) => {
-    const user = global.user; 
-    if(!user) {
+    const token = req.headers['authorization']?.split(' ')[1];
+    if(!token) {
         next({
-            status : 401,
-            message : 'User not logged in'
+            status : 401, 
+            message : 'No token provided'
         });
     }
+    const verified = verifyToken(token);
+
+    if(!verified.success) {
+        next({
+            status : 401,
+            message : verified.message
+        });
+    }
+    req.user = verified.user;
+    console.log(req.user);
+    
     next();
 }

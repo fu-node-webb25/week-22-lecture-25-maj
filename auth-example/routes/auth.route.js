@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { authenticateKey } from '../middlewares/auth.middleware.js';
 import { addNewUser, getUser } from '../services/users.service.js';
+import { comparePasswords, hashPassword } from '../utils/bcrypt.util.js';
+import { signToken } from '../utils/jwt.util.js';
 
 const router = Router();
 
@@ -18,7 +20,8 @@ router.post('/register', async (req, res, next) => {
 
     const result = await addNewUser({
         userId : crypto.randomUUID().substring(0, 5),
-        ...user
+        username : user.username,
+        password : await hashPassword(user.password)
     });
 
     if(result.success) {
@@ -47,17 +50,21 @@ router.post('/login', async (req, res, next) => {
 
     const result = await getUser(user.username);
     if(result.success) {
-        if(result.user.password === user.password) {
-            global.user = result.user;
+        if(await comparePasswords(user.password, result.user.password)) {
+            const token = signToken({
+                userId : result.user.userId,
+                username : result.user.username,
+                role : 'User'
+            });
             
             res.json({
                 success : true,
                 message : 'User logged in successfully',
-                user : result.user
+                token
             });
         } else {
             next({
-                statsu : 401,
+                status : 401,
                 message : 'Invalid password'
             });
         }

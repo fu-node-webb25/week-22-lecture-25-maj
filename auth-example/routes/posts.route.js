@@ -83,8 +83,8 @@ router.post('/', authorizeUser, async (req, res, next) => {
     const result = await addPost({
         postId : crypto.randomUUID().substring(0, 5),
         ...post,
-        userId : global.user.userId,
-        author : global.user.username
+        userId : req.user.userId,
+        author : req.user.username
     });
 
     if(result.success) {
@@ -115,8 +115,8 @@ router.post('/:postId/comments', authorizeUser, async (req, res, next) => {
         commentId : crypto.randomUUID().substring(0, 5),
         postId,
         ...comment,
-        userId : global.user.userId,
-        author : global.user.username
+        userId : req.user.userId,
+        author : req.user.username
     });
 
     if(result.success) {
@@ -145,8 +145,8 @@ router.put('/:postId', authorizePost, async (req, res, next) => {
     const result = await updatePost(postId, {
         postId,
         ...post,
-        userId : global.user.userId,
-        author : global.user.username
+        userId : req.user.userId,
+        author : req.user.username
     });
 
     if(result.success) {
